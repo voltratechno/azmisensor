@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIstem Pendeteksi Kebakaran</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+</head>
+<body class="dark-mode">
+    <!-- Background Animated Particles -->
+    <div class="particles" id="particles"></div>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                    </svg>
+                </div>
+                <h1>Sistem Pendeteksi Kebakaran</h1>
+            </div>
+            <div class="header-controls">
+                <button class="nav-toggle" id="firebaseToggle" title="Tampilkan Data Firebase">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                    <span class="nav-text">Riwayat Firebase</span>
+                </button>
+                <button class="theme-toggle" id="themeToggle" title="Ganti Mode">
+                    <span class="theme-icon sun-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="5"/>
+                            <line x1="12" y1="1" x2="12" y2="3"/>
+                            <line x1="12" y1="21" x2="12" y2="23"/>
+                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+                            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                            <line x1="1" y1="12" x2="3" y2="12"/>
+                            <line x1="21" y1="12" x2="23" y2="12"/>
+                            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+                            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                        </svg>
+                    </span>
+                    <span class="theme-icon moon-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                        </svg>
+                    </span>
+                </button>
+                <div class="connection-status" id="connectionStatus">
+                    <span class="status-dot"></span>
+                    <span class="status-text">Terputus</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Quick Stats Cards -->
+        <section class="stats-grid">
+            <!-- Flame Sensor Card -->
+            <div class="stat-card flame-card">
+                <div class="visual-indicator flame-visual">
+                    <div class="flame-emoji">🔥</div>
+                    <div class="flame-sparks">
+                        <span class="spark"></span>
+                        <span class="spark"></span>
+                        <span class="spark"></span>
+                    </div>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-label"> Flame Detector</div>
+                    <div class="stat-value">
+                        <span id="flameStatusText">Tidak Ada Api</span>
+                    </div>
+                    <div class="flame-status" id="flameStatus">
+                        <span class="status-indicator safe"></span>
+                        <span class="status-text">Normal</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gas Sensor Card -->
+            <div class="stat-card gas-card">
+                <div class="visual-indicator gas-visual">
+                    <div class="gas-emoji">💨</div>
+                    <div class="gas-particles">
+                        <span class="gas-particle"></span>
+                        <span class="gas-particle"></span>
+                        <span class="gas-particle"></span>
+                    </div>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-label">Gas Detector</div>
+                    <div class="stat-value">
+                        <span id="gasValue">0</span>
+                        <span class="stat-unit">ppm</span>
+                    </div>
+                    <div class="stat-indicator" id="gasIndicator">
+                        <span class="indicator-bar"></span>
+                        <span class="indicator-bar"></span>
+                        <span class="indicator-bar"></span>
+                        <span class="indicator-bar"></span>
+                        <span class="indicator-bar"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Temperature Sensor Card -->
+            <div class="stat-card temp-card">
+                <div class="visual-indicator temp-visual">
+                    <div class="thermometer">
+                        <div class="thermometer-bulb"></div>
+                        <div class="thermometer-stem">
+                            <div class="thermometer-fill" id="thermometerFill"></div>
+                        </div>
+                        <div class="thermometer-marks">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-label">Temperature</div>
+                    <div class="stat-value">
+                        <span id="tempValue">0</span>
+                        <span class="stat-unit">°C</span>
+                    </div>
+                    <div class="stat-trend" id="tempTrend">
+                        <span class="trend-icon">→</span>
+                        <span class="trend-text">Stabil</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Humidity Sensor Card -->
+            <div class="stat-card humidity-card">
+                <div class="visual-indicator humidity-visual">
+                    <div class="humidity-emoji">💧</div>
+                    <div class="humidity-drops">
+                        <span class="humidity-drop"></span>
+                        <span class="humidity-drop"></span>
+                        <span class="humidity-drop"></span>
+                    </div>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-label">Humidity</div>
+                    <div class="stat-value">
+                        <span id="humidityValue">0</span>
+                        <span class="stat-unit">%</span>
+                    </div>
+                    <div class="stat-indicator" id="humidityIndicator">
+                        <span class="indicator-bar"></span>
+                        <span class="indicator-bar"></span>
+                        <span class="indicator-bar"></span>
+                        <span class="indicator-bar"></span>
+                        <span class="indicator-bar"></span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Alert Banner -->
+        <div class="alert-banner" id="alertBanner">
+            <div class="alert-icon">⚠️</div>
+            <div class="alert-content">
+                <div class="alert-title">Peringatan!</div>
+                <div class="alert-message" id="alertMessage">Tidak ada peringatan aktif</div>
+            </div>
+            <button class="alert-dismiss" id="alertDismiss">✕</button>
+        </div>
+
+        <!-- Charts Section - 3 Separate Charts -->
+        <section class="charts-section">
+            <div class="charts-grid">
+                <!-- Gas Chart Card -->
+                <div class="chart-card gas-chart-card">
+                    <div class="chart-header">
+                        <div class="chart-title">
+                            <div class="chart-icon gas-icon">
+                                <span class="emoji-icon">💨</span>
+                            </div>
+                            <h3>Gas Detection</h3>
+                        </div>
+                        <div class="chart-value" id="gasChartValue">0 ppm</div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="gasChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Temperature Chart Card -->
+                <div class="chart-card temp-chart-card">
+                    <div class="chart-header">
+                        <div class="chart-title">
+                            <div class="chart-icon temp-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>
+                                </svg>
+                            </div>
+                            <h3>Temperature </h3>
+                        </div>
+                        <div class="chart-value" id="tempChartValue">0°C</div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="tempChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Humidity Chart Card -->
+                <div class="chart-card humidity-chart-card">
+                    <div class="chart-header">
+                        <div class="chart-title">
+                            <div class="chart-icon humidity-icon">
+                                <span class="emoji-icon">💧</span>
+                            </div>
+                            <h3>Humidity </h3>
+                        </div>
+                        <div class="chart-value" id="humidityChartValue">0%</div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="humidityChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Settings Panel -->
+        <section class="settings-panel">
+            <h2>⚙️ Pengaturan</h2>
+
+            <!-- Firebase Status -->
+            <h3 style="margin-top: 0; margin-bottom: 15px;">🔥 Status Firebase</h3>
+            <div class="firebase-status" id="firebaseStatus">
+                <span class="firebase-status-dot" id="firebaseStatusDot"></span>
+                <span class="firebase-status-text" id="firebaseStatusText">Memeriksa...</span>
+            </div>
+            <div class="settings-grid" style="margin-top: 15px;">
+                <div class="setting-item">
+                    <label for="maxDataPoints">Maksimum Data Points</label>
+                    <input type="number" id="maxDataPoints" value="30" min="10" max="100" step="5">
+                </div>
+            </div>
+
+            <!-- MQTT Configuration -->
+            <h3 style="margin-top: 30px; margin-bottom: 15px;">📡 Konfigurasi MQTT</h3>
+            <div class="settings-grid">
+                <div class="setting-item">
+                    <label for="mqttHost">MQTT Broker Host</label>
+                    <input type="text" id="mqttHost" value="33bb856db0ea4f52a6a4518c2814e92e.s1.eu.hivemq.cloud" placeholder="broker.example.com">
+                </div>
+                <div class="setting-item">
+                    <label for="mqttPort">MQTT Port (WSS)</label>
+                    <input type="number" id="mqttPort" value="8884" min="1" max="65535">
+                </div>
+                <div class="setting-item">
+                    <label for="mqttUsername">MQTT Username</label>
+                    <input type="text" id="mqttUsername" value="azmipublishsubscribe" placeholder="Username">
+                </div>
+                <div class="setting-item">
+                    <label for="mqttPassword">MQTT Password</label>
+                    <input type="password" id="mqttPassword" value="Okebaik9898" placeholder="Password">
+                </div>
+                <div class="setting-item">
+                    <label for="mqttTopic">MQTT Topic Base</label>
+                    <input type="text" id="mqttTopic" value="azmisensor" placeholder="topic/sensors">
+                </div>
+                <div class="setting-item">
+                    <label for="mqttClientId">MQTT Client ID</label>
+                    <input type="text" id="mqttClientId" value="web_dashboard_" placeholder="client_id">
+                </div>
+            </div>
+            <div class="settings-actions">
+                <button class="btn btn-info" id="connectMqttBtn">Hubungkan (MQTT)</button>
+                <button class="btn btn-warning" id="disconnectMqttBtn">Putuskan (MQTT)</button>
+                <button class="btn btn-info" id="testMqttBtn" onclick="testMqttPublish()">Test MQTT Publish</button>
+            </div>
+        </section>
+
+        <!-- Firebase Data Table Section -->
+        <section class="firebase-table-section hidden" id="firebaseTableSection">
+            <div class="table-header">
+                <h2>🔥 Riwayat Data Firebase</h2>
+                <div class="table-controls">
+                    <button class="btn btn-info" id="refreshFirebaseBtn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 16px; height: 16px; margin-right: 5px;">
+                            <path d="M23 4v6h-6M1 20v-6h6"/>
+                            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+                        </svg>
+                        Refresh Data
+                    </button>
+                    <button class="btn btn-warning" id="clearFirebaseTableBtn">Bersihkan Tabel</button>
+                </div>
+            </div>
+            <div class="table-container">
+                <table class="firebase-table" id="firebaseTable">
+                    <thead>
+                        <tr>
+                            <th>Waktu</th>
+                            <th>Tanggal</th>
+                            <th>Gas (ppm)</th>
+                            <th>Suhu (°C)</th>
+                            <th>Kelembapan (%)</th>
+                            <th>Api</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="firebaseTableBody">
+                        <tr class="empty-row">
+                            <td colspan="7" style="text-align: center; color: var(--text-secondary); padding: 2rem;">
+                                <div class="empty-state">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 48px; height: 48px; margin-bottom: 1rem; opacity: 0.5;">
+                                        <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                                    </svg>
+                                    <div>Menunggu data dari Firebase...</div>
+                                    <div style="font-size: 0.875rem; margin-top: 0.5rem; opacity: 0.7;">Klik "Refresh Data" untuk memuat data</div>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="table-footer">
+                <div class="table-info" id="tableInfo">
+                    <span id="tableRecordCount">0</span> data ditampilkan
+                </div>
+                <div class="table-pagination" id="tablePagination">
+                    <button class="btn-icon" id="loadMoreBtn" title="Load More">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 5v14M5 12l7 7 7-7"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Log Section -->
+        <section class="log-section">
+            <div class="log-header">
+                <h2>📋 Log Aktivitas</h2>
+                <button class="btn-icon" id="clearLog" title="Bersihkan Log">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="log-content" id="logContent">
+                <div class="log-item log-info">
+                    <span class="log-time">--:--:--</span>
+                    <span class="log-message">Dashboard siap. Menunggu koneksi...</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p> IoT Dashboard untuk Monitoring Kebakaran Berbasis Internet of Things</p>&copy; Azmi Askari
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
